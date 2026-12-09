@@ -1,5 +1,5 @@
 // config.js
-const SUPABASE_URL = 'https://crynjbokxsgrpqsncizd.supabase.co';
+const SUPABASE_URL = 'https://crynjbokxsgrpqsnclzd.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_aA3LPJFoCvZbuqntUC2Q2g_7wcYAdJB';
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
