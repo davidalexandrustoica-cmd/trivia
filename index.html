@@ -3,136 +3,197 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>QUIZCLASH — Daily Squad & Ranked Trivia</title>
+  <title>POINGO — Daily Squad & 1v1 Trivia</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <div class="app-shell">
-    
-    <!-- ECRAN 1: AUTH / LOGIN -->
-    <section id="auth-screen" class="screen active">
-      <div class="brand-header">
-        <div class="logo-pill">⚡ QUIZCLASH</div>
-        <h1>60 seconds.<br>One group winner.</h1>
-        <p class="subtitle">Daily squad trivia & 1v1 ranked arenas.</p>
-      </div>
+  <!-- Subtle Minimalist Terra Background -->
+  <div class="terra-bg" aria-hidden="true">
+    <svg viewBox="0 0 800 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="400" cy="400" r="340" stroke="currentColor" stroke-width="1.2" opacity="0.25"/>
+      <ellipse cx="400" cy="400" rx="170" ry="340" stroke="currentColor" stroke-width="0.9" opacity="0.16"/>
+      <ellipse cx="400" cy="400" rx="280" ry="340" stroke="currentColor" stroke-width="0.9" opacity="0.14"/>
+      <line x1="60" y1="400" x2="740" y2="400" stroke="currentColor" stroke-width="0.9" opacity="0.16"/>
+      <path d="M95 270 Q400 300 705 270" stroke="currentColor" stroke-width="0.9" opacity="0.14"/>
+      <path d="M95 530 Q400 500 705 530" stroke="currentColor" stroke-width="0.9" opacity="0.14"/>
+      <!-- Minimalist Stylized Continents -->
+      <path d="M210 210 C245 190, 290 215, 280 255 C270 285, 235 290, 220 325 C210 355, 185 340, 180 305 C175 265, 185 225, 210 210 Z" fill="currentColor" opacity="0.12"/>
+      <path d="M265 385 C295 380, 320 415, 310 465 C298 515, 275 565, 255 555 C240 545, 245 480, 240 440 C235 405, 245 390, 265 385 Z" fill="currentColor" opacity="0.12"/>
+      <path d="M385 185 C435 170, 515 175, 565 205 C605 230, 615 280, 575 305 C535 325, 495 300, 465 315 C435 330, 395 305, 380 265 C368 230, 360 195, 385 185 Z" fill="currentColor" opacity="0.13"/>
+      <path d="M405 335 C445 330, 485 360, 480 415 C475 470, 445 530, 420 525 C395 520, 390 455, 380 410 C372 370, 380 340, 405 335 Z" fill="currentColor" opacity="0.12"/>
+      <path d="M555 460 C595 450, 625 475, 615 505 C605 530, 565 535, 550 510 C538 490, 535 468, 555 460 Z" fill="currentColor" opacity="0.11"/>
+    </svg>
+  </div>
 
-      <div class="card auth-card">
-        <div class="tabs">
-          <button id="tab-login" class="tab active" onclick="switchAuthTab('login')">Log In</button>
-          <button id="tab-signup" class="tab" onclick="switchAuthTab('signup')">Sign Up</button>
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- AUTH SCREEN -->
+  <main id="auth-screen" class="screen active">
+    <div class="auth-container">
+      <div class="brand-pill">⚡ POINGO</div>
+      <h1 class="hero-title">60 seconds.<br>One group winner.</h1>
+      <p class="hero-sub">Daily squad trivia & 1v1 ranked arenas.</p>
+
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Log In</button>
+          <button id="tab-signup" class="tab-btn" onclick="switchAuthTab('signup')">Sign Up</button>
         </div>
 
         <form id="auth-form" onsubmit="handleAuth(event)">
-          <div id="username-field" class="input-group hidden">
-            <label>Username</label>
-            <input type="text" id="auth-username" placeholder="e.g. Alex99" minlength="3" maxlength="16" />
+          <div id="username-group" class="input-group hidden">
+            <label for="username-input">Username</label>
+            <input type="text" id="username-input" placeholder="e.g. David" autocomplete="off" />
           </div>
+
           <div class="input-group">
-            <label>Email</label>
-            <input type="email" id="auth-email" placeholder="you@example.com" required />
+            <label for="email-input">Email</label>
+            <input type="email" id="email-input" placeholder="you@example.com" required />
           </div>
+
           <div class="input-group">
-            <label>Password</label>
-            <input type="password" id="auth-password" placeholder="Min. 6 characters" minlength="6" required />
+            <label for="password-input">Password</label>
+            <input type="password" id="password-input" placeholder="••••••••" required minlength="6" />
           </div>
-          <p id="auth-error" class="error-text"></p>
-          <button type="submit" id="auth-submit-btn" class="btn btn-primary full-width">Enter Arena</button>
+
+          <p id="auth-error" class="error-text hidden"></p>
+          <button type="submit" id="auth-submit-btn" class="btn-primary">Log In</button>
         </form>
       </div>
+    </div>
+  </main>
 
-      <footer class="legal-footer">
-        <button class="link-btn" onclick="openLegalModal('faq')">FAQ & Rules</button> •
-        <button class="link-btn" onclick="openLegalModal('terms')">Terms</button> •
-        <button class="link-btn" onclick="openLegalModal('privacy')">Privacy</button>
-      </footer>
-    </section>
-
-    <!-- ECRAN 2: HOME / LOBBY -->
-    <section id="home-screen" class="screen">
-      <header class="top-bar">
-        <div class="user-pill">
-          <div id="user-avatar" class="avatar">A</div>
-          <div>
-            <div id="user-name-display" class="username">Player</div>
-            <div id="user-arena-display" class="arena-tag">🌱 Rookie Lounge</div>
-          </div>
+  <!-- LOBBY SCREEN -->
+  <main id="lobby-screen" class="screen">
+    <div class="app-shell">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="user-meta">
+          <div class="avatar-circle" id="user-avatar">D</div>
+          <span class="user-name" id="display-username">Player</span>
         </div>
-        <div class="trophy-pill">
-          <span>🏆</span>
-          <span id="user-trophies">0</span>
+
+        <div class="topbar-actions">
+          <div class="trophy-pill">
+            <span>🏆</span>
+            <span id="display-trophies">0</span>
+          </div>
+          <button class="icon-btn" onclick="openModal('settings-modal')" aria-label="Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+          <button class="icon-btn" onclick="openModal('menu-modal')" aria-label="Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
         </div>
       </header>
 
-      <!-- CARD MOD 1: LIGA GAȘTII (STIL PLAYUS) -->
-      <div class="card featured-card">
-        <div class="card-header">
-          <span class="badge badge-purple">DAILY SQUAD LEAGUE</span>
-          <span id="streak-display" class="streak-tag">🔥 0d</span>
-        </div>
-
-        <!-- Dacă nu e într-o ligă încă -->
-        <div id="no-league-view">
+      <!-- Upper-Middle Section: Squad Entry Card -->
+      <section class="lobby-section">
+        <!-- State A: No Squad Yet -->
+        <div id="no-squad-card" class="card squad-entry-card">
+          <div class="card-tag">DAILY SQUAD LEAGUE</div>
           <h2>Play with your squad</h2>
-          <p class="muted">Create a private league or join friends with an invite code.</p>
-          <div class="action-row">
-            <button class="btn btn-secondary" onclick="promptCreateLeague()">+ Create Squad</button>
-            <button class="btn btn-outline" onclick="promptJoinLeague()">Join Code</button>
+          <p class="muted-text">Private daily leaderboard for your friend group.</p>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="openModal('create-squad-modal')">+ Create Squad</button>
+            <button class="btn-secondary" onclick="openModal('join-squad-modal')">Join Code</button>
           </div>
         </div>
 
-        <!-- Dacă este într-o ligă -->
-        <div id="active-league-view" class="hidden">
-          <div class="league-title-row">
-            <h2 id="league-name">The Boys</h2>
-            <button class="code-chip" onclick="copyInviteCode()" title="Copy invite code">
-              Code: <strong id="league-code">ABC123</strong> 📋
-            </button>
+        <!-- State B: Active Squad Preview (Tap to enter dedicated Squad screen) -->
+        <div id="active-squad-preview" class="card squad-tap-card hidden" onclick="openSquadScreen()">
+          <div class="squad-tap-top">
+            <span class="card-tag">YOUR SQUAD</span>
+            <span class="streak-pill">🔥 <span id="squad-streak-preview">0</span>d</span>
           </div>
-          
-          <div id="leaderboard-list" class="leaderboard">
-            <!-- Populat dinamic din JS -->
+          <div class="squad-tap-main">
+            <div>
+              <h2 id="squad-name-preview">Drinkers</h2>
+              <p class="squad-tap-sub" id="squad-rank-preview">Rank #1 • Tap to open league</p>
+            </div>
+            <div class="chevron-circle">→</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Section: 1v1 Ranked Arena -->
+      <section class="lobby-section bottom-arena">
+        <div class="card arena-card">
+          <div class="arena-header">
+            <div>
+              <span class="card-tag accent">1V1 RANKED ARENA</span>
+              <h2 id="display-arena-title">🌱 Rookie Lounge</h2>
+            </div>
+            <span class="trophy-delta">+25 / -15 🏆</span>
           </div>
 
-          <button id="play-daily-btn" class="btn btn-primary full-width" onclick="startDailyGame()">
-            Play Today's Drop (5 Qs)
-          </button>
-        </div>
-      </div>
+          <div class="form-tracker">
+            <span class="form-label">LAST 5 MATCHES</span>
+            <div id="recent-form-dots" class="form-dots">
+              <span class="form-dot empty">-</span>
+              <span class="form-dot empty">-</span>
+              <span class="form-dot empty">-</span>
+              <span class="form-dot empty">-</span>
+              <span class="form-dot empty">-</span>
+            </div>
+          </div>
 
-      <!-- CARD MOD 2: RANKED 1V1 (STIL CLASH ROYALE) -->
-      <div class="card ranked-card">
-        <div class="card-header">
-          <span class="badge badge-green">1V1 RANKED ARENA</span>
-          <span class="muted small">+25 🏆 / -15 🏆</span>
+          <button class="btn-primary btn-3d" onclick="startMatch('ranked')">⚔️ Find 1v1 Duel</button>
         </div>
-        <h3>Climb the Arenas</h3>
-        <p class="muted">Fast 5-question 1v1 duels. Outscore your opponent on speed & accuracy.</p>
-        <button class="btn btn-accent full-width" onclick="startRankedGame()">
-          ⚔️ Find 1v1 Duel
+      </section>
+    </div>
+  </main>
+
+  <!-- DEDICATED SQUAD SCREEN -->
+  <main id="squad-screen" class="screen">
+    <div class="app-shell">
+      <header class="sub-topbar">
+        <button class="back-btn" onclick="showScreen('lobby-screen')">← Lobby</button>
+        <button class="code-chip" onclick="copyInviteCode()">
+          <span>Code: <strong id="squad-invite-code">------</strong></span>
+          <span class="copy-badge">COPY</span>
         </button>
+      </header>
+
+      <div class="squad-hero">
+        <span class="card-tag">DAILY SQUAD LEAGUE</span>
+        <h1 id="squad-name-display">Squad Name</h1>
+        <p class="muted-text">Resets daily • Same 5 questions for everyone</p>
       </div>
 
-      <footer class="legal-footer">
-        <button class="link-btn" onclick="openLegalModal('faq')">FAQ</button> •
-        <button class="link-btn" onclick="openLegalModal('terms')">Terms</button> •
-        <button class="link-btn" onclick="openLegalModal('privacy')">Privacy</button> •
-        <button class="link-btn danger" onclick="handleLogout()">Log out</button>
-      </footer>
-    </section>
-
-    <!-- ECRAN 3: QUIZ ENGINE (JOCUL ACTIV) -->
-    <section id="quiz-screen" class="screen">
-      <div class="quiz-top">
-        <div class="quiz-meta">
-          <span id="quiz-mode-label" class="badge badge-purple">DAILY DROP</span>
-          <span id="quiz-progress" class="muted">1 / 5</span>
+      <div class="card leaderboard-card">
+        <div class="lb-header">
+          <span>TODAY'S STANDINGS</span>
+          <span>SCORE</span>
         </div>
-        <div id="quiz-score-live" class="live-score">0 pts</div>
+        <div id="squad-leaderboard" class="leaderboard-list"></div>
+      </div>
+
+      <div class="squad-footer-action">
+        <button id="play-daily-btn" class="btn-primary btn-3d" onclick="startMatch('daily')">Play Today's Drop (5 Qs)</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- QUIZ SCREEN -->
+  <main id="quiz-screen" class="screen">
+    <div class="app-shell quiz-shell">
+      <div class="quiz-topbar">
+        <span id="quiz-mode-badge" class="mode-badge">1V1 DUEL</span>
+        <span id="question-counter" class="q-counter">1 / 5</span>
+        <span id="live-score" class="score-badge">0 pts</span>
       </div>
 
       <div class="timer-track">
@@ -140,56 +201,102 @@
       </div>
 
       <div class="question-box">
-        <span id="question-category" class="category-pill">GEOGRAPHY</span>
+        <span id="question-category" class="category-pill">GENERAL</span>
         <h2 id="question-text">Loading question...</h2>
       </div>
 
-      <div id="options-container" class="options-grid">
-        <!-- 4 butoane generate dinamic -->
-      </div>
-    </section>
+      <div id="options-container" class="options-grid"></div>
+    </div>
+  </main>
 
-    <!-- ECRAN 4: REZULTATE + VIRAL SHARE -->
-    <section id="result-screen" class="screen">
-      <div class="card result-card">
-        <div id="result-emoji" class="result-icon">🔥</div>
-        <h2 id="result-title">Round Complete!</h2>
-        <p id="result-subtitle" class="muted">You answered 4/5 correctly</p>
+  <!-- RESULTS SCREEN -->
+  <main id="results-screen" class="screen">
+    <div class="app-shell results-shell">
+      <div class="card results-card">
+        <div id="result-icon" class="result-emoji">🏆</div>
+        <h1 id="result-title">Victory!</h1>
+        <p id="result-subtitle" class="muted-text">You scored 420 pts</p>
 
         <div class="stats-grid">
-          <div class="stat-box">
+          <div class="stat-tile">
             <span class="stat-label">SCORE</span>
-            <span id="final-score" class="stat-value">420</span>
+            <strong id="result-score">0 pts</strong>
           </div>
-          <div class="stat-box">
-            <span class="stat-label">TROPHIES</span>
-            <span id="final-trophies" class="stat-value">+25 🏆</span>
+          <div class="stat-tile">
+            <span class="stat-label" id="result-right-label">TROPHIES</span>
+            <strong id="result-right-value">+25 🏆</strong>
           </div>
         </div>
 
-        <div id="opponent-comparison" class="opponent-box hidden">
-          <!-- Afișat doar la Ranked 1v1 -->
-        </div>
+        <div id="opponent-summary" class="opponent-banner hidden"></div>
 
-        <button class="btn btn-primary full-width" onclick="shareResult()">
-          📤 Challenge Friends (Copy Score)
-        </button>
-        <button class="btn btn-outline full-width" style="margin-top: 10px;" onclick="returnHome()">
-          Back to Lobby
-        </button>
+        <button class="btn-primary btn-3d" onclick="shareChallenge()">📤 Challenge Friends</button>
+        <button class="btn-secondary" onclick="returnToLobby()">Back to Lobby</button>
       </div>
-    </section>
+    </div>
+  </main>
 
+  <!-- CUSTOM MODALS (Replacing ugly browser popups) -->
+  <!-- Create Squad Modal -->
+  <div id="create-squad-modal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'create-squad-modal')">
+    <div class="modal-box">
+      <h3>Create a Squad</h3>
+      <p class="muted-text">Pick a name for your private daily league.</p>
+      <input type="text" id="new-squad-name" placeholder="e.g. Drinkers" maxlength="24" />
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="closeModal('create-squad-modal')">Cancel</button>
+        <button class="btn-primary" onclick="submitCreateSquad()">Create</button>
+      </div>
+    </div>
   </div>
 
-  <!-- MODAL LEGAL & FAQ (GDPR / UE) -->
-  <div id="legal-modal" class="modal hidden">
-    <div class="modal-content card">
-      <div class="modal-header">
-        <h3 id="modal-title">FAQ</h3>
-        <button class="close-btn" onclick="closeLegalModal()">✕</button>
+  <!-- Join Squad Modal -->
+  <div id="join-squad-modal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'join-squad-modal')">
+    <div class="modal-box">
+      <h3>Join a Squad</h3>
+      <p class="muted-text">Enter the 6-character invite code from your friend.</p>
+      <input type="text" id="join-squad-code-input" placeholder="e.g. F7P21O" maxlength="6" style="text-transform: uppercase; letter-spacing: 2px; font-weight: 700;" />
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="closeModal('join-squad-modal')">Cancel</button>
+        <button class="btn-primary" onclick="submitJoinSquad()">Join Squad</button>
       </div>
-      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'settings-modal')">
+    <div class="modal-box">
+      <h3>Settings</h3>
+      <div class="setting-row">
+        <span>Sound Effects</span>
+        <span class="tag-pill">On</span>
+      </div>
+      <div class="setting-row">
+        <span>Account</span>
+        <span id="settings-username" class="muted-text">Player</span>
+      </div>
+      <button class="btn-secondary" style="margin-top: 16px;" onclick="closeModal('settings-modal')">Close</button>
+    </div>
+  </div>
+
+  <!-- Hamburger Menu Modal -->
+  <div id="menu-modal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'menu-modal')">
+    <div class="modal-box menu-sheet">
+      <h3>Menu</h3>
+      <button class="menu-item" onclick="showInfoModal('FAQ', 'Play 5 daily questions with your squad or climb 1v1 ranked arenas. Faster correct answers earn up to 100 points per question.')">FAQ</button>
+      <button class="menu-item" onclick="showInfoModal('Terms of Service', 'Fair play only. Automated bots or scripts are prohibited.')">Terms</button>
+      <button class="menu-item" onclick="showInfoModal('Privacy Policy', 'We only store your username, email, and match scores to power leaderboards and matchmaking.')">Privacy</button>
+      <button class="menu-item danger" onclick="handleLogout()">Log Out</button>
+      <button class="btn-secondary" style="margin-top: 12px;" onclick="closeModal('menu-modal')">Close</button>
+    </div>
+  </div>
+
+  <!-- Info Modal (FAQ / Terms / Privacy) -->
+  <div id="info-modal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'info-modal')">
+    <div class="modal-box">
+      <h3 id="info-modal-title">Info</h3>
+      <p id="info-modal-body" class="muted-text" style="line-height: 1.5; margin: 12px 0 20px;"></p>
+      <button class="btn-primary" onclick="closeModal('info-modal')">Got it</button>
     </div>
   </div>
 
