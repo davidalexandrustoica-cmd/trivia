@@ -1,122 +1,109 @@
-// quiz-engine.js
-const QuizEngine = {
-  questions: [],
-  currentIndex: 0,
-  score: 0,
-  correctCount: 0,
-  timePerQuestion: 8000, // 8 secunde (anti-trișat Google)
-  timerInterval: null,
-  questionStartTime: 0,
-  onCompleteCallback: null,
-  locked: false,
+// quiz-engine.js — Fast 8-second anti-cheat trivia engine
+let qeQuestions = [];
+let qeCurrentIndex = 0;
+let qeScore = 0;
+let qeTimerInterval = null;
+let qeTimeLeft = 8.0;
+let qeAnswered = false;
+let qeOnComplete = null;
 
-  start(questions, modeLabel, onComplete) {
-    this.questions = questions;
-    this.currentIndex = 0;
-    this.score = 0;
-    this.correctCount = 0;
-    this.onCompleteCallback = onComplete;
+function startQuizEngine(questions, onCompleteCallback) {
+  qeQuestions = questions;
+  qeCurrentIndex = 0;
+  qeScore = 0;
+  qeOnComplete = onCompleteCallback;
 
-    document.getElementById('quiz-mode-label').textContent = modeLabel;
-    document.getElementById('quiz-score-live').textContent = '0 pts';
-    showScreen('quiz-screen');
-    this.renderQuestion();
-  },
+  document.getElementById('live-score').textContent = '0 pts';
+  renderCurrentQuestion();
+}
 
-  renderQuestion() {
-    this.locked = false;
-    const q = this.questions[this.currentIndex];
-    document.getElementById('quiz-progress').textContent = `${this.currentIndex + 1} / ${this.questions.length}`;
-    document.getElementById('question-category').textContent = q.category.toUpperCase();
-    document.getElementById('question-text').textContent = q.question_text;
+function renderCurrentQuestion() {
+  clearInterval(qeTimerInterval);
+  qeAnswered = false;
 
-    const optionsContainer = document.getElementById('options-container');
-    optionsContainer.innerHTML = '';
-
-    q.options.forEach((optText, idx) => {
-      const btn = document.createElement('button');
-      btn.className = 'option-btn';
-      btn.textContent = optText;
-      btn.onclick = () => this.handleAnswer(idx, btn);
-      optionsContainer.appendChild(btn);
-    });
-
-    this.startTimer();
-  },
-
-  startTimer() {
-    clearInterval(this.timerInterval);
-    const timerBar = document.getElementById('timer-bar');
-    timerBar.style.width = '100%';
-    timerBar.style.backgroundColor = 'var(--primary)';
-    this.questionStartTime = Date.now();
-
-    this.timerInterval = setInterval(() => {
-      const elapsed = Date.now() - this.questionStartTime;
-      const remaining = Math.max(0, this.timePerQuestion - elapsed);
-      const pct = (remaining / this.timePerQuestion) * 100;
-
-      timerBar.style.width = `${pct}%`;
-      if (pct < 35) timerBar.style.backgroundColor = 'var(--danger)';
-      else if (pct < 65) timerBar.style.backgroundColor = 'var(--warning)';
-
-      if (remaining <= 0) {
-        clearInterval(this.timerInterval);
-        this.handleTimeout();
-      }
-    }, 50);
-  },
-
-  handleAnswer(selectedIndex, btnElement) {
-    if (this.locked) return;
-    this.locked = true;
-    clearInterval(this.timerInterval);
-
-    const q = this.questions[this.currentIndex];
-    const allBtns = document.querySelectorAll('.option-btn');
-    allBtns.forEach(b => (b.disabled = true));
-
-    if (selectedIndex === q.correct_index) {
-      btnElement.classList.add('correct');
-      const elapsed = Date.now() - this.questionStartTime;
-      const speedBonus = Math.max(0, Math.round(((this.timePerQuestion - elapsed) / this.timePerQuestion) * 50));
-      const earned = 50 + speedBonus; // Maxim 100p pe întrebare
-      this.score += earned;
-      this.correctCount++;
-      document.getElementById('quiz-score-live').textContent = `${this.score} pts`;
-      if (navigator.vibrate) navigator.vibrate(25);
-    } else {
-      btnElement.classList.add('wrong');
-      allBtns[q.correct_index].classList.add('correct');
-      if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+  if (qeCurrentIndex >= qeQuestions.length) {
+    if (typeof qeOnComplete === 'function') {
+      qeOnComplete(qeScore);
     }
-
-    setTimeout(() => this.nextStep(), 950);
-  },
-
-  handleTimeout() {
-    if (this.locked) return;
-    this.locked = true;
-    const q = this.questions[this.currentIndex];
-    const allBtns = document.querySelectorAll('.option-btn');
-    allBtns.forEach(b => (b.disabled = true));
-    allBtns[q.correct_index].classList.add('correct');
-
-    setTimeout(() => this.nextStep(), 950);
-  },
-
-  nextStep() {
-    this.currentIndex++;
-    if (this.currentIndex < this.questions.length) {
-      this.renderQuestion();
-    } else {
-      if (this.onCompleteCallback) {
-        this.onCompleteCallback({
-          score: this.score,
-          correctCount: this.correctCount,
-          total: this.questions.length
-        });
-      }
-    }
+    return;
   }
-};
+
+  const q = qeQuestions[qeCurrentIndex];
+  document.getElementById('question-counter').textContent = `${qeCurrentIndex + 1} / ${qeQuestions.length}`;
+  document.getElementById('question-category').textContent = (q.category || 'GENERAL').toUpperCase();
+  document.getElementById('question-text').textContent = q.question_text || q.question || 'Missing question text';
+
+  const optionsContainer = document.getElementById('options-container');
+  optionsContainer.innerHTML = '';
+
+  let opts = q.options;
+  if (typeof opts === 'string') {
+    try { opts = JSON.parse(opts); } catch (e) { opts = []; }
+  }
+
+  opts.forEach((optText, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = optText;
+    btn.onclick = () => handleOptionSelect(idx, btn);
+    optionsContainer.appendChild(btn);
+  });
+
+  // Start 8-second countdown
+  qeTimeLeft = 8.0;
+  const timerBar = document.getElementById('timer-bar');
+  timerBar.style.width = '100%';
+
+  qeTimerInterval = setInterval(() => {
+    qeTimeLeft -= 0.1;
+    const pct = Math.max(0, (qeTimeLeft / 8.0) * 100);
+    timerBar.style.width = `${pct}%`;
+
+    if (qeTimeLeft <= 0) {
+      clearInterval(qeTimerInterval);
+      if (!qeAnswered) {
+        qeAnswered = true;
+        revealCorrectAndNext(-1);
+      }
+    }
+  }, 100);
+}
+
+function handleOptionSelect(selectedIndex, btnEl) {
+  if (qeAnswered) return;
+  qeAnswered = true;
+  clearInterval(qeTimerInterval);
+
+  const q = qeQuestions[qeCurrentIndex];
+  const correctIdx = typeof q.correct_index === 'number' ? q.correct_index : q.correct_answer;
+
+  if (selectedIndex === correctIdx) {
+    // Up to 100 pts based on speed (min 20 pts if answered right before timeout)
+    const speedBonus = Math.round((qeTimeLeft / 8.0) * 80);
+    qeScore += 20 + Math.max(0, speedBonus);
+    document.getElementById('live-score').textContent = `${qeScore} pts`;
+    btnEl.classList.add('correct');
+  } else {
+    btnEl.classList.add('wrong');
+  }
+
+  revealCorrectAndNext(selectedIndex);
+}
+
+function revealCorrectAndNext(selectedIndex) {
+  const q = qeQuestions[qeCurrentIndex];
+  const correctIdx = typeof q.correct_index === 'number' ? q.correct_index : q.correct_answer;
+  const buttons = document.querySelectorAll('#options-container .option-btn');
+
+  buttons.forEach((b, i) => {
+    b.disabled = true;
+    if (i === correctIdx) {
+      b.classList.add('correct');
+    }
+  });
+
+  setTimeout(() => {
+    qeCurrentIndex++;
+    renderCurrentQuestion();
+  }, 850);
+}
