@@ -342,7 +342,14 @@ async function startMatch(mode) {
     return;
   }
 
-  const selected = questions.sort(() => 0.5 - Math.random()).slice(0, 5);
+  const seen = new Set();
+  const uniqueQuestions = questions.filter(q => {
+    const key = (q.question_text || '').trim().toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const selected = uniqueQuestions.sort(() => 0.5 - Math.random()).slice(0, 5);
   document.getElementById('quiz-mode-badge').textContent = mode === 'daily' ? 'DAILY DROP' : '1V1 DUEL';
   showScreen('quiz-screen');
   startQuizEngine(selected, onMatchComplete);
