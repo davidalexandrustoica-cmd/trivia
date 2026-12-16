@@ -6,7 +6,6 @@ let authMode = 'login';
 let currentMatchMode = 'ranked';
 let lastResultShareText = '';
 
-// Toast Helper (Replaces alert())
 function showToast(message) {
   const toast = document.getElementById('toast');
   toast.textContent = message;
@@ -17,7 +16,6 @@ function showToast(message) {
   }, 2600);
 }
 
-// Modal Helpers (Replaces prompt())
 function openModal(id) {
   document.getElementById(id).classList.remove('hidden');
 }
@@ -37,7 +35,6 @@ function showInfoModal(title, body) {
   openModal('info-modal');
 }
 
-// Screen Router
 function showScreen(screenId) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(screenId).classList.add('active');
@@ -131,7 +128,6 @@ function renderLobby() {
   document.getElementById('display-arena-title').textContent = getArenaName(trophies);
 }
 
-// Last 5 Ranked Matches W/L Streak
 async function loadRecentForm() {
   const { data: matches } = await supabaseClient
     .from('matches')
@@ -143,8 +139,7 @@ async function loadRecentForm() {
   const container = document.getElementById('recent-form-dots');
   container.innerHTML = '';
 
-  const slots = 5;
-  for (let i = 0; i < slots; i++) {
+  for (let i = 0; i < 5; i++) {
     const dot = document.createElement('span');
     if (matches && matches[i]) {
       const won = matches[i].score >= (matches[i].opponent_score || 0);
@@ -158,7 +153,6 @@ async function loadRecentForm() {
   }
 }
 
-// Squad Logic
 async function loadUserSquad() {
   const { data: memberships } = await supabaseClient
     .from('league_members')
@@ -252,30 +246,53 @@ async function submitJoinSquad() {
 
 async function loadSquadLeaderboard() {
   if (!activeLeague) return;
+  const today = new Date().toISOString().split('T')[0];
+
   const { data: members } = await supabaseClient
     .from('league_members')
-    .select('user_id, daily_score, profiles(username, trophies)')
+    .select('user_id, daily_score, last_played, profiles(username, trophies)')
     .eq('league_id', activeLeague.id)
     .order('daily_score', { ascending: false });
 
   const listEl = document.getElementById('squad-leaderboard');
+  const playBtn = document.getElementById('play-daily-btn');
   listEl.innerHTML = '';
+
+  let playedToday = false;
 
   if (members) {
     members.forEach((m, idx) => {
       const isMe = m.user_id === currentUser.id;
       const uname = m.profiles?.username || 'Player';
+      const displayScore = m.last_played === today ? m.daily_score : 0;
+
       if (isMe) {
         document.getElementById('squad-rank-preview').textContent = `Rank #${idx + 1} of ${members.length} • Tap to open`;
+        if (m.last_played === today) playedToday = true;
       }
+
       const row = document.createElement('div');
       row.className = `lb-row ${isMe ? 'me' : ''}`;
       row.innerHTML = `
         <span>${idx === 0 ? '👑' : `#${idx + 1}`} ${uname}</span>
-        <span class="lb-score">${m.daily_score} pts</span>
+        <span class="lb-score">${displayScore} pts</span>
       `;
       listEl.appendChild(row);
     });
+  }
+
+  if (playBtn) {
+    if (playedToday) {
+      playBtn.disabled = true;
+      playBtn.textContent = "✓ Played Today — Back Tomorrow";
+      playBtn.style.opacity = "0.55";
+      playBtn.style.cursor = "not-allowed";
+    } else {
+      playBtn.disabled = false;
+      playBtn.textContent = "Play Today's Drop (5 Qs)";
+      playBtn.style.opacity = "1";
+      playBtn.style.cursor = "pointer";
+    }
   }
 }
 
@@ -285,9 +302,24 @@ function copyInviteCode() {
   showToast(`Copied code: ${activeLeague.invite_code}`);
 }
 
-// Match Flow
 async function startMatch(mode) {
   currentMatchMode = mode;
+
+  if (mode === 'daily' && activeLeague) {
+    const today = new Date().toISOString().split('T')[0];
+    const { data: me } = await supabaseClient
+      .from('league_members')
+      .select('last_played')
+      .eq('league_id', activeLeague.id)
+      .eq('user_id', currentUser.id)
+      .single();
+
+    if (me && me.last_played === today) {
+      showToast("You already played today's drop! Come back tomorrow.");
+      return;
+    }
+  }
+
   const { data: questions, error } = await supabaseClient
     .from('questions')
     .select('*')
