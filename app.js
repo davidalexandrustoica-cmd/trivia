@@ -138,22 +138,17 @@ function renderLobby() {
 }
 
 async function loadRecentForm() {
-  const { data: matches } = await supabaseClient
-    .from('matches')
-    .select('score, opponent_score')
-    .eq('player_id', currentUser.id)
-    .order('created_at', { ascending: false })
-    .limit(5);
-
   const container = document.getElementById('recent-form-dots');
   container.innerHTML = '';
 
+  const formKey = `poingo_form_${currentUser.id}`;
+  const localForm = JSON.parse(localStorage.getItem(formKey) || '[]');
+
   for (let i = 0; i < 5; i++) {
     const dot = document.createElement('span');
-    if (matches && matches[i]) {
-      const won = matches[i].score >= (matches[i].opponent_score || 0);
-      dot.className = `form-dot ${won ? 'win' : 'loss'}`;
-      dot.textContent = won ? 'W' : 'L';
+    if (localForm[i] === 'W' || localForm[i] === 'L') {
+      dot.className = `form-dot ${localForm[i] === 'W' ? 'win' : 'loss'}`;
+      dot.textContent = localForm[i];
     } else {
       dot.className = 'form-dot empty';
       dot.textContent = '-';
@@ -161,7 +156,6 @@ async function loadRecentForm() {
     container.appendChild(dot);
   }
 }
-
 async function loadUserSquad() {
   const { data: memberships } = await supabaseClient
     .from('league_members')
@@ -394,6 +388,10 @@ async function onMatchComplete(finalScore) {
     }
 
     const won = finalScore >= oppScore;
+    const formKey = `poingo_form_${currentUser.id}`;
+    const localForm = JSON.parse(localStorage.getItem(formKey) || '[]');
+    localForm.unshift(won ? 'W' : 'L');
+    localStorage.setItem(formKey, JSON.stringify(localForm.slice(0, 5)));
     const delta = won ? 25 : -15;
     const newTrophies = Math.max(0, (userProfile.trophies || 0) + delta);
 
