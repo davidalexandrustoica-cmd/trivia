@@ -6,6 +6,15 @@ let authMode = 'login';
 let currentMatchMode = 'ranked';
 let lastResultShareText = '';
 
+function getTodayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function getDailyKey() {
+  if (!currentUser || !activeLeague) return null;
+  return `poingo_daily_${currentUser.id}_${activeLeague.id}`;
+}
+
 function showToast(message) {
   const toast = document.getElementById('toast');
   toast.textContent = message;
@@ -246,7 +255,8 @@ async function submitJoinSquad() {
 
 async function loadSquadLeaderboard() {
   if (!activeLeague) return;
-  const today = new Date().toISOString().split('T')[0];
+  const today = getTodayStr();
+  const dailyKey = getDailyKey();
 
   const { data: members } = await supabaseClient
     .from('league_members')
@@ -258,7 +268,7 @@ async function loadSquadLeaderboard() {
   const playBtn = document.getElementById('play-daily-btn');
   listEl.innerHTML = '';
 
-  let playedToday = false;
+  let playedToday = dailyKey && localStorage.getItem(dailyKey) === today;
 
   if (members) {
     members.forEach((m, idx) => {
@@ -306,7 +316,14 @@ async function startMatch(mode) {
   currentMatchMode = mode;
 
   if (mode === 'daily' && activeLeague) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayStr();
+    const dailyKey = getDailyKey();
+
+    if (dailyKey && localStorage.getItem(dailyKey) === today) {
+      showToast("You already played today's drop! Come back tomorrow.");
+      return;
+    }
+
     const { data: me } = await supabaseClient
       .from('league_members')
       .select('last_played')
@@ -315,6 +332,7 @@ async function startMatch(mode) {
       .single();
 
     if (me && me.last_played === today) {
+      if (dailyKey) localStorage.setItem(dailyKey, today);
       showToast("You already played today's drop! Come back tomorrow.");
       return;
     }
@@ -341,9 +359,13 @@ async function onMatchComplete(finalScore) {
   const oppBanner = document.getElementById('opponent-summary');
 
   if (currentMatchMode === 'daily') {
+    const today = getTodayStr();
+    const dailyKey = getDailyKey();
+    if (dailyKey) localStorage.setItem(dailyKey, today);
+
     await supabaseClient
       .from('league_members')
-      .update({ daily_score: finalScore, last_played: new Date().toISOString().split('T')[0] })
+      .update({ daily_score: finalScore, last_played: today })
       .eq('league_id', activeLeague.id)
       .eq('user_id', currentUser.id);
 
